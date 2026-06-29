@@ -1,0 +1,14 @@
+<svg width="1440" height="560" viewBox="0 0 1440 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1440" height="560" rx="32" fill="#052e16"/>
+  <circle cx="1130" cy="120" r="260" fill="#16a34a" opacity="0.35"/>
+  <circle cx="290" cy="500" r="220" fill="#84cc16" opacity="0.22"/>
+  <path d="M0 396C166 306 286 318 444 382C602 446 770 482 962 400C1118 333 1262 318 1440 374V560H0V396Z" fill="#166534" opacity="0.72"/>
+  <path d="M132 448H1308" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" opacity="0.28"/>
+  <rect x="150" y="146" width="430" height="268" rx="28" fill="#f8fafc" opacity="0.12"/>
+  <path d="M206 350C267 250 391 206 514 248" stroke="#f8fafc" stroke-width="12" stroke-linecap="round" opacity="0.28"/>
+  <circle cx="406" cy="306" r="54" fill="#f8fafc" opacity="0.9"/>
+  <path d="M406 252L424 288L464 294L435 322L442 362L406 343L370 362L377 322L348 294L388 288L406 252Z" fill="#052e16" opacity="0.78"/>
+  <text x="680" y="226" fill="#f8fafc" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800">Futebol Society</text>
+  <text x="684" y="300" fill="#dcfce7" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="500">Monte sua equipe, acompanhe jogos e dispute a liga.</text>
+  <text x="684" y="370" fill="#bbf7d0" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700">PATO LEAGUE</text>
+</svg>
