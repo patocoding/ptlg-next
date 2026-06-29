@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { listPlayers, Player } from "@/lib/api/players";
+import { TeamSport } from "@/lib/api/teams";
 import {
   cancelTeamInvite,
   createTeamInvite,
@@ -9,6 +10,7 @@ import {
   TeamInvite,
 } from "@/lib/api/team-invites";
 import { getApiErrorMessage } from "@/lib/api/get-error-message";
+import { filterPositionsBySport } from "@/lib/players/positions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,9 +20,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
+import { PositionTags } from "@/components/ui/position-tags";
 
 type TeamInvitesManagerProps = {
   teamId: number;
+  teamSport: TeamSport;
   isOwner: boolean;
 };
 
@@ -34,13 +38,31 @@ function formatDate(date: string) {
 }
 
 function getInviteStatusLabel(status: TeamInvite["status"]) {
-  if (status === 0) return "Pendente";
-  if (status === 1) return "Aceito";
-  return "Recusado";
+  const labels: Record<TeamInvite["status"], string> = {
+    0: "Pendente",
+    1: "Aceito",
+    2: "Recusado",
+    3: "Cancelado",
+    Pending: "Pendente",
+    Accepted: "Aceito",
+    Rejected: "Recusado",
+    Cancelled: "Cancelado",
+  };
+
+  return labels[status] ?? "Desconhecido";
+}
+
+function isPendingInvite(status: TeamInvite["status"]) {
+  return status === 0 || status === "Pending";
+}
+
+function getPlayerPositionsForTeam(player: Player, teamSport: TeamSport) {
+  return filterPositionsBySport(player.desiredPositions ?? [], teamSport);
 }
 
 export function TeamInvitesManager({
   teamId,
+  teamSport,
   isOwner,
 }: TeamInvitesManagerProps) {
   const [invites, setInvites] = useState<TeamInvite[]>([]);
@@ -89,7 +111,7 @@ export function TeamInvitesManager({
       setFormError(null);
 
       try {
-        const foundPlayers = await listPlayers(search);
+        const foundPlayers = await listPlayers({ search, sport: teamSport });
         setPlayers(foundPlayers);
       } catch (requestError) {
         setFormError(getApiErrorMessage(requestError));
@@ -99,7 +121,7 @@ export function TeamInvitesManager({
     }, 400);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isModalOpen, playerSearch]);
+  }, [isModalOpen, playerSearch, teamSport]);
 
   function openInviteModal() {
     setPlayerSearch("");
@@ -191,23 +213,28 @@ export function TeamInvitesManager({
               {invites.map((invite) => (
                 <div
                   key={invite.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <p className="font-title font-semibold text-zinc-950 dark:text-zinc-50">
-                      {invite.playerName}
-                    </p>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="break-words font-title font-semibold text-zinc-950 dark:text-zinc-50">
+                        {invite.playerName}
+                      </p>
+                      <PositionTags
+                        positions={invite.playerDesiredPositions ?? []}
+                      />
+                    </div>
+                    <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                       Enviado por {invite.invitedByUserName} em{" "}
                       {formatDate(invite.createdAt)}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center gap-3">
                     <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
                       {getInviteStatusLabel(invite.status)}
                     </span>
-                    {invite.status === 0 && (
+                    {isPendingInvite(invite.status) && (
                       <Button
                         type="button"
                         size="sm"
@@ -281,33 +308,44 @@ export function TeamInvitesManager({
 
             {players.length > 0 && (
               <div className="grid gap-2">
-                {players.map((player) => (
-                  <button
-                    key={player.id}
-                    type="button"
-                    onClick={() => setSelectedPlayer(player)}
-                    className={`rounded-xl px-3 py-3 text-left transition-colors ${
-                      selectedPlayer?.id === player.id
-                        ? "bg-foreground text-background"
-                        : "hover:bg-zinc-100 dark:hover:bg-zinc-900"
-                    }`}
-                  >
-                    <span className="block font-title text-sm font-semibold">
-                      {player.name}
-                    </span>
-                    {player.heightCm && (
-                      <span
-                        className={`block text-xs ${
-                          selectedPlayer?.id === player.id
-                            ? "text-background/70"
-                            : "text-zinc-500 dark:text-zinc-400"
-                        }`}
-                      >
-                        {player.heightCm} cm
-                      </span>
-                    )}
-                  </button>
-                ))}
+                {players.map((player) => {
+                  const positions = getPlayerPositionsForTeam(player, teamSport);
+                  const isSelected = selectedPlayer?.id === player.id;
+
+                  return (
+                    <button
+                      key={player.id}
+                      type="button"
+                      onClick={() => setSelectedPlayer(player)}
+                      className={`rounded-xl px-3 py-3 text-left transition-colors ${
+                        isSelected
+                          ? "bg-foreground text-background"
+                          : "hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-title text-sm font-semibold">
+                          {player.name}
+                        </span>
+                        <PositionTags
+                          positions={positions}
+                          variant={isSelected ? "inverted" : "default"}
+                        />
+                      </div>
+                      {player.heightCm && (
+                        <span
+                          className={`mt-2 block text-xs ${
+                            isSelected
+                              ? "text-background/70"
+                              : "text-zinc-500 dark:text-zinc-400"
+                          }`}
+                        >
+                          {player.heightCm} cm
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

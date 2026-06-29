@@ -1,13 +1,25 @@
 import { api } from "./axios";
+import type { DesiredPosition } from "@/lib/players/positions";
+import type { TeamSport } from "@/lib/api/teams";
 
-export type TeamInviteStatus = 0 | 1 | 2;
+export type TeamInviteStatus =
+  | 0
+  | 1
+  | 2
+  | 3
+  | "Pending"
+  | "Accepted"
+  | "Rejected"
+  | "Cancelled";
 
 export type TeamInvite = {
   id: number;
   teamId: number;
   teamName: string;
+  teamSport: TeamSport;
   playerId: number;
   playerName: string;
+  playerDesiredPositions: DesiredPosition[];
   invitedByUserId: number;
   invitedByUserName: string;
   status: TeamInviteStatus;

@@ -69,9 +69,37 @@ export async function updateTeam(
   return data;
 }
 
+export type UpdateTeamPlayerPayload = {
+  jerseyNumber?: number;
+  position?: string;
+};
+
 export async function getTeamPlayers(id: number): Promise<TeamPlayer[]> {
   const { data } = await api.get<TeamPlayer[]>(`/api/teams/${id}/players`);
   return data;
+}
+
+export async function updateTeamPlayer(
+  teamId: number,
+  playerId: number,
+  payload: UpdateTeamPlayerPayload,
+): Promise<TeamPlayer> {
+  const { data } = await api.put<TeamPlayer>(
+    `/api/teams/${teamId}/players/${playerId}`,
+    payload,
+  );
+  return data;
+}
+
+export async function leaveTeam(teamId: number): Promise<void> {
+  await api.post(`/api/teams/${teamId}/leave`);
+}
+
+export async function removeTeamPlayer(
+  teamId: number,
+  playerId: number,
+): Promise<void> {
+  await api.delete(`/api/teams/${teamId}/players/${playerId}`);
 }
 
 export async function getCreateTeamEligibility(): Promise<CreateTeamEligibility> {

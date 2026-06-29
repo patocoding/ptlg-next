@@ -9,7 +9,7 @@ type CardDescriptionProps = HTMLAttributes<HTMLParagraphElement>;
 export function Card({ className = "", children, ...props }: CardProps) {
   return (
     <section
-      className={`rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
+      className={`min-w-0 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 ${className}`}
       {...props}
     >
       {children}
@@ -23,7 +23,7 @@ export function CardHeader({
   ...props
 }: CardProps) {
   return (
-    <div className={`mb-6 flex flex-col gap-1.5 ${className}`} {...props}>
+    <div className={`mb-6 flex min-w-0 flex-col gap-1.5 ${className}`} {...props}>
       {children}
     </div>
   );
@@ -36,7 +36,7 @@ export function CardTitle({
 }: CardTitleProps) {
   return (
     <h2
-      className={`font-title text-xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 ${className}`}
+      className={`break-words font-title text-xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 ${className}`}
       {...props}
     >
       {children}
@@ -51,7 +51,7 @@ export function CardDescription({
 }: CardDescriptionProps) {
   return (
     <p
-      className={`font-subtitle text-sm text-zinc-500 dark:text-zinc-400 ${className}`}
+      className={`font-subtitle break-words text-sm text-zinc-500 dark:text-zinc-400 ${className}`}
       {...props}
     >
       {children}
@@ -65,7 +65,7 @@ export function CardContent({
   ...props
 }: CardProps) {
   return (
-    <div className={className} {...props}>
+    <div className={`min-w-0 ${className}`} {...props}>
       {children}
     </div>
   );

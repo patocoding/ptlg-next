@@ -1,12 +1,17 @@
 "use client";
 
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getMyPlayer } from "@/lib/api/players";
 import { getTeam, getTeamPlayers, Team, TeamPlayer } from "@/lib/api/teams";
 import { getApiErrorMessage } from "@/lib/api/get-error-message";
 import { getStoredUser } from "@/lib/auth/token";
 import { ContentWrapper } from "@/components/layout/content-wrapper";
+import { TeamApplicationAction } from "@/components/teams/team-application-action";
+import { TeamApplicationsManager } from "@/components/teams/team-applications-manager";
 import { TeamInvitesManager } from "@/components/teams/team-invites-manager";
+import { TeamRosterManager } from "@/components/teams/team-roster-manager";
 import {
   Card,
   CardContent,
@@ -51,19 +56,29 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [currentPlayerId, setCurrentPlayerId] = useState<number | null>(null);
 
   useEffect(() => {
     async function loadTeamDetails() {
       setCurrentUserId(getStoredUser()?.id ?? null);
 
       try {
-        const [currentTeam, currentPlayers] = await Promise.all([
+        const playerPromise = getMyPlayer().catch((requestError) => {
+          if (isAxiosError(requestError) && requestError.response?.status === 404) {
+            return null;
+          }
+          throw requestError;
+        });
+
+        const [currentTeam, currentPlayers, currentPlayer] = await Promise.all([
           getTeam(teamId),
           getTeamPlayers(teamId),
+          playerPromise,
         ]);
 
         setTeam(currentTeam);
         setPlayers(currentPlayers);
+        setCurrentPlayerId(currentPlayer?.id ?? null);
       } catch (requestError) {
         setError(getApiErrorMessage(requestError));
       } finally {
@@ -73,6 +88,11 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
 
     loadTeamDetails();
   }, [teamId]);
+
+  async function refreshPlayers() {
+    const currentPlayers = await getTeamPlayers(teamId);
+    setPlayers(currentPlayers);
+  }
 
   if (isLoading) {
     return (
@@ -127,7 +147,7 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-foreground font-title text-xl font-bold text-background">
             {getTeamInitials(team)}
           </span>
-          <div>
+          <div className="min-w-0">
             <CardTitle>Informações do time</CardTitle>
             <CardDescription>
               Criado em {formatDate(team.createdAt)} · Atualizado em{" "}
@@ -142,7 +162,7 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                 Nome
               </dt>
-              <dd className="mt-1 font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+              <dd className="mt-1 break-words font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
                 {team.name}
               </dd>
             </div>
@@ -150,7 +170,7 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                 Abreviação
               </dt>
-              <dd className="mt-1 font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+              <dd className="mt-1 break-words font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
                 {team.abbreviation || "Não informado"}
               </dd>
             </div>
@@ -158,7 +178,7 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                 Esporte
               </dt>
-              <dd className="mt-1 font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+              <dd className="mt-1 break-words font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
                 {getSportLabel(team.sport)}
               </dd>
             </div>
@@ -166,14 +186,14 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                 Dono
               </dt>
-              <dd className="mt-1 font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+              <dd className="mt-1 break-words font-title text-lg font-semibold text-zinc-950 dark:text-zinc-50">
                 {team.ownerName}
               </dd>
             </div>
           </dl>
 
           {team.description && (
-            <p className="mt-6 rounded-2xl bg-zinc-50 p-4 text-sm leading-6 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+            <p className="mt-6 break-words rounded-2xl bg-zinc-50 p-4 text-sm leading-6 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
               {team.description}
             </p>
           )}
@@ -183,7 +203,7 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
               href={team.logoUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex text-sm font-medium text-zinc-950 underline underline-offset-4 dark:text-zinc-50"
+              className="mt-4 inline-flex max-w-full break-all text-sm font-medium text-zinc-950 underline underline-offset-4 dark:text-zinc-50"
             >
               Ver logo do time
             </a>
@@ -191,53 +211,41 @@ export function TeamDetails({ teamId }: TeamDetailsProps) {
         </CardContent>
       </Card>
 
-      <TeamInvitesManager
-        teamId={team.id}
+      <TeamApplicationAction
+        team={team}
+        players={players}
         isOwner={currentUserId === team.ownerUserId}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Jogadores do time</CardTitle>
-          <CardDescription>
-            Integrantes cadastrados no time e suas funções.
-          </CardDescription>
-        </CardHeader>
+      <TeamRosterManager
+        teamId={team.id}
+        teamSport={team.sport}
+        players={players}
+        isOwner={currentUserId === team.ownerUserId}
+        currentPlayerId={currentPlayerId}
+        onPlayerUpdated={(updatedPlayer) => {
+          setPlayers((currentPlayers) =>
+            currentPlayers.map((player) =>
+              player.playerId === updatedPlayer.playerId
+                ? updatedPlayer
+                : player,
+            ),
+          );
+        }}
+        onRosterChanged={refreshPlayers}
+      />
 
-        <CardContent>
-          {players.length === 0 ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Nenhum jogador vinculado a este time ainda.
-            </p>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
-              <div className="grid grid-cols-1 divide-y divide-zinc-200 dark:divide-zinc-800">
-                {players.map((player) => (
-                  <div
-                    key={player.playerId}
-                    className="grid gap-3 p-4 sm:grid-cols-[1fr_auto_auto]"
-                  >
-                    <div>
-                      <p className="font-title font-semibold text-zinc-950 dark:text-zinc-50">
-                        {player.playerName}
-                      </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                        {player.position || "Posição não informada"}
-                      </p>
-                    </div>
-                    <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                      Camisa {player.jerseyNumber ?? "-"}
-                    </span>
-                    <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                      {player.isCaptain ? "Capitão" : player.isActive ? "Ativo" : "Inativo"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <TeamApplicationsManager
+        teamId={team.id}
+        isOwner={currentUserId === team.ownerUserId}
+        onApplicationAccepted={refreshPlayers}
+      />
+
+      <TeamInvitesManager
+        teamId={team.id}
+        teamSport={team.sport}
+        isOwner={currentUserId === team.ownerUserId}
+      />
     </ContentWrapper>
   );
 }

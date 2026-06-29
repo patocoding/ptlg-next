@@ -1,6 +1,7 @@
 import { ContentWrapper } from "@/components/layout/content-wrapper";
 import { PlayerProfile } from "@/components/players/player-profile";
 import { ReceivedTeamInvites } from "@/components/teams/received-team-invites";
+import { SentTeamApplications } from "@/components/teams/sent-team-applications";
 import { TeamSection } from "@/components/teams/team-section";
 import { BannerCarousel } from "@/components/ui/banner-carousel";
 import {
@@ -44,6 +45,8 @@ export default function Home() {
       <PlayerProfile />
 
       <ReceivedTeamInvites />
+
+      <SentTeamApplications />
 
       <TeamSection />
 

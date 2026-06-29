@@ -3,10 +3,9 @@
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createPlayer, getMyPlayer, Player } from "@/lib/api/players";
+import { getMyPlayer, Player } from "@/lib/api/players";
 import { getApiErrorMessage } from "@/lib/api/get-error-message";
 import { getToken } from "@/lib/auth/token";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -14,32 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DynamicForm, FormField } from "@/components/ui/dynamic-form";
-import { Modal } from "@/components/ui/modal";
-
-const playerFields: FormField[] = [
-  {
-    name: "name",
-    label: "Nome",
-    type: "text",
-    placeholder: "João Silva",
-    required: true,
-    minLength: 2,
-  },
-  {
-    name: "birthDate",
-    label: "Data de nascimento",
-    type: "date",
-  },
-  {
-    name: "heightCm",
-    label: "Altura em centímetros",
-    type: "number",
-    placeholder: "178",
-    min: 100,
-    max: 250,
-  },
-];
+import { PositionTags } from "@/components/ui/position-tags";
 
 function formatDate(date: string | null) {
   if (!date) {
@@ -56,10 +30,8 @@ function formatDate(date: string | null) {
 
 export function PlayerProfile() {
   const [player, setPlayer] = useState<Player | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
@@ -90,75 +62,61 @@ export function PlayerProfile() {
     loadPlayer();
   }, []);
 
-  async function handleCreatePlayer(data: Record<string, string>) {
-    setFormError(null);
-
-    try {
-      const createdPlayer = await createPlayer({
-        name: data.name.trim(),
-        birthDate: data.birthDate || undefined,
-        heightCm: data.heightCm ? Number(data.heightCm) : undefined,
-      });
-
-      setPlayer(createdPlayer);
-      setIsModalOpen(false);
-    } catch (requestError) {
-      setFormError(getApiErrorMessage(requestError));
-    }
-  }
-
   return (
-    <>
-      <Card>
-        <CardHeader className="sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle>Meu perfil de jogador</CardTitle>
-            <CardDescription>
-              Crie e acompanhe seu perfil dentro da Pato League.
-            </CardDescription>
-          </div>
+    <Card>
+      <CardHeader className="sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <CardTitle>Meu perfil de jogador</CardTitle>
+          <CardDescription>
+            Acompanhe seu perfil e posições desejadas na Pato League.
+          </CardDescription>
+        </div>
 
-          {isAuthenticated && !player && !isLoading && (
-            <Button type="button" size="sm" onClick={() => setIsModalOpen(true)}>
-              Criar jogador
-            </Button>
-          )}
-        </CardHeader>
+        {isAuthenticated && (
+          <Link
+            href="/profile"
+            className="inline-flex h-9 items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+          >
+            {player ? "Ver perfil" : "Criar perfil"}
+          </Link>
+        )}
+      </CardHeader>
 
-        <CardContent>
-          {isLoading && (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Carregando perfil...
-            </p>
-          )}
+      <CardContent>
+        {isLoading && (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Carregando perfil...
+          </p>
+        )}
 
-          {!isLoading && !isAuthenticated && (
-            <div className="flex flex-col gap-4 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Faça login para criar seu perfil de jogador.
-              </p>
-              <Link
-                href="/auth"
-                className="inline-flex h-12 w-fit items-center justify-center rounded-full bg-foreground px-5 text-base font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
-              >
-                Fazer login
-              </Link>
-            </div>
-          )}
-
-          {!isLoading && error && (
-            <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </p>
-          )}
-
-          {!isLoading && isAuthenticated && !error && !player && (
+        {!isLoading && !isAuthenticated && (
+          <div className="flex flex-col gap-4 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Você ainda não criou seu perfil de jogador.
+              Faça login para criar seu perfil de jogador.
             </p>
-          )}
+            <Link
+              href="/auth"
+              className="inline-flex h-12 w-fit items-center justify-center rounded-full bg-foreground px-5 text-base font-medium text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc]"
+            >
+              Fazer login
+            </Link>
+          </div>
+        )}
 
-          {player && (
+        {!isLoading && error && (
+          <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            {error}
+          </p>
+        )}
+
+        {!isLoading && isAuthenticated && !error && !player && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Você ainda não criou seu perfil de jogador.
+          </p>
+        )}
+
+        {player && (
+          <div className="space-y-4">
             <dl className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
                 <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
@@ -185,27 +143,16 @@ export function PlayerProfile() {
                 </dd>
               </div>
             </dl>
-          )}
-        </CardContent>
-      </Card>
 
-      <Modal
-        isOpen={isModalOpen}
-        title="Criar jogador"
-        description="Cada conta pode ter apenas um perfil de jogador."
-        onClose={() => setIsModalOpen(false)}
-      >
-        {formError && (
-          <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-            {formError}
-          </p>
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
+                Posições desejadas
+              </p>
+              <PositionTags positions={player.desiredPositions ?? []} />
+            </div>
+          </div>
         )}
-        <DynamicForm
-          fields={playerFields}
-          submitLabel="Criar perfil"
-          onSubmit={handleCreatePlayer}
-        />
-      </Modal>
-    </>
+      </CardContent>
+    </Card>
   );
 }

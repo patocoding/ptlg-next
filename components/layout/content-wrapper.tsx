@@ -17,27 +17,34 @@ export function ContentWrapper({
   ...props
 }: ContentWrapperProps) {
   return (
-    <div className={`mx-auto flex w-full max-w-7xl flex-col gap-8 ${className}`} {...props}>
+    <div
+      className={`mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8 ${className}`}
+      {...props}
+    >
       {(title || subtitle || actions) && (
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             {title && (
-              <h1 className="font-title text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              <h1 className="break-words font-title text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
                 {title}
               </h1>
             )}
             {subtitle && (
-              <p className="font-subtitle mt-2 max-w-2xl text-base text-zinc-500 dark:text-zinc-400">
+              <p className="font-subtitle mt-2 max-w-2xl break-words text-base text-zinc-500 dark:text-zinc-400">
                 {subtitle}
               </p>
             )}
           </div>
 
-          {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
+              {actions}
+            </div>
+          )}
         </header>
       )}
 
-      <div className={contentClassName}>{children}</div>
+      <div className={`min-w-0 ${contentClassName}`}>{children}</div>
     </div>
   );
 }

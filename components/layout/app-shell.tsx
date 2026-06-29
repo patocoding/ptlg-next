@@ -56,6 +56,27 @@ const navigationItems: NavigationItem[] = [
       </svg>
     ),
   },
+  {
+    label: "Perfil",
+    href: "/profile",
+    description: "Seu perfil de jogador",
+    icon: (
+      <svg
+        aria-hidden="true"
+        className="h-5 w-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={1.8}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M15.75 7.5a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0"
+        />
+      </svg>
+    ),
+  },
 ];
 
 type AppShellProps = {
@@ -239,9 +260,9 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <main
-        className={`min-h-screen transition-[padding] duration-300 ease-in-out ${sidebarWidth}`}
+        className={`min-h-screen min-w-0 overflow-x-hidden transition-[padding] duration-300 ease-in-out ${sidebarWidth}`}
       >
-        <div className="min-h-screen px-4 py-20 sm:px-6 lg:px-8 lg:py-8">
+        <div className="min-h-screen min-w-0 px-4 py-20 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </main>
